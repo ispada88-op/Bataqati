@@ -1,0 +1,151 @@
+workflows:
+  # ========================================
+  # BATAQATI - iOS APP STORE WORKFLOW
+  # Bataqati Credit Card Management App
+  # ========================================
+  
+  ios-app-store:
+    name: Bataqati iOS App Store
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      macos_signing:
+        app_store_connect_api_key:
+          type: AppStoreConnect-API-Key
+      vars:
+        APP_ID: "com.khaled.bataqati"
+        APP_DISPLAY_NAME: "بطاقاتي الائتمانية"
+        BUNDLE_ID: "com.khaled.bataqati"
+        VERSION: "1.0.0"
+        BUILD_NUMBER: "1"
+        
+        # App Store Connect API Keys (Required for CodeMagic)
+        # Add these in CodeMagic > Project Settings > Environment variables
+        APP_STORE_API_KEY_ID: ""           # Your App Store Connect API Key ID
+        APP_STORE_API_ISSUER_ID: ""        # Your App Store Connect API Issuer ID
+        # APP_STORE_PRIVATE_KEY_PATH: ""  # Path to your API Key .p8 file
+        
+      scripts:
+        # Step 1: Get Flutter dependencies
+        - name: Get Flutter dependencies
+          script: |
+            flutter pub get
+
+        # Step 2: Set iOS Info.plist Version and Display Name
+        - name: Set iOS Info.plist
+          script: |
+            /usr/libexec/plistbuddy -c "Set :CFBundleDisplayName $APP_DISPLAY_NAME" ios/Runner/Info.plist
+            /usr/libexec/plistbuddy -c "Set :CFBundleShortVersionString $VERSION" ios/Runner/Info.plist
+            /usr/libexec/plistbuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/Runner/Info.plist
+
+        # Step 3: Set Bundle ID in Xcode
+        - name: Set Bundle ID
+          script: |
+            cd ios && xcode-project use-profiles --plist --target Runner
+
+        # Step 4: Build iOS for App Store
+        - name: Build iOS App Store
+          script: |
+            flutter build ios --release --no-codesign
+
+    artifacts:
+      - build/ios/iphoneos/Runner.app
+      - build/ios/ipa/Runner.ipa
+      - build/ios/archive/Runner.xcarchive
+
+    publishing:
+      app_store_connect:
+        api_key_id: $APP_STORE_API_KEY_ID
+        api_issuer_id: $APP_STORE_API_ISSUER_ID
+        # key_path: $APP_STORE_PRIVATE_KEY_PATH  # Uncomment if using key file
+        step_ids:
+          - $APP_STORE_BUILD_ID
+        submit_to_testflight: false  # Set to true to auto-submit after build
+      email:
+        recipients:
+          - khaled@example.com
+        notify:
+          success: true
+          failure: true
+
+  # ========================================
+  # BATAQATI - TESTFLIGHT WORKFLOW
+  # ========================================
+  
+  ios-testflight:
+    name: Bataqati iOS TestFlight
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      macos_signing:
+        app_store_connect_api_key:
+          type: AppStoreConnect-API-Key
+      vars:
+        APP_ID: "com.khaled.bataqati"
+        BUNDLE_ID: "com.khaled.bataqati"
+        APP_STORE_API_KEY_ID: ""           # Your App Store Connect API Key ID
+        APP_STORE_API_ISSUER_ID: ""        # Your App Store Connect API Issuer ID
+      scripts:
+        - name: Get Flutter dependencies
+          script: |
+            flutter pub get
+
+        - name: Set iOS Info.plist
+          script: |
+            /usr/libexec/plistbuddy -c "Set :CFBundleDisplayName بطاقاتي الائتمانية" ios/Runner/Info.plist
+
+        - name: Build iOS for TestFlight
+          script: |
+            flutter build ios --release --no-codesign
+
+    artifacts:
+      - build/ios/ipa/Runner.ipa
+
+    publishing:
+      app_store_connect:
+        api_key_id: $APP_STORE_API_KEY_ID
+        api_issuer_id: $APP_STORE_API_ISSUER_ID
+        testflight:
+          groups:
+            - Beta Testers
+            - Internal Testers
+          skip_submission: false
+          skip_waiting_for_build_processing: false
+      email:
+        recipients:
+          - khaled@example.com
+        notify:
+          success: true
+          failure: true
+
+  # ========================================
+  # BATAQATI - ANDROID APK WORKFLOW
+  # ========================================
+  
+  android-apk:
+    name: Bataqati Android APK
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      java: 17
+      vars:
+        ANDROID_VERSION_CODE: "1"
+        ANDROID_VERSION_NAME: "1.0.0"
+      scripts:
+        - name: Get Flutter dependencies
+          script: |
+            flutter pub get
+        - name: Build Android APK
+          script: |
+            flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal  # or 'alpha', 'beta', 'production'
+        submit_as_draft: true

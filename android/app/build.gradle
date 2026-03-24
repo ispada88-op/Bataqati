@@ -1,0 +1,72 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+def useCodemagicSigning = System.getenv("CI") == "true" && System.getenv("CM_KEYSTORE_PATH")
+def useLocalSigning = keystorePropertiesFile.exists()
+def hasReleaseSigning = useCodemagicSigning || useLocalSigning
+
+android {
+    namespace = "com.khaled.bataqati"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = "27.0.12077973"
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_11
+    }
+
+    signingConfigs {
+       release {
+           if (useCodemagicSigning) {
+               keyAlias System.getenv("CM_KEY_ALIAS")
+               keyPassword System.getenv("CM_KEY_PASSWORD")
+               storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+               storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+           } else if (useLocalSigning) {
+               keyAlias keystoreProperties['keyAlias']
+               keyPassword keystoreProperties['keyPassword']
+               storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+               storePassword keystoreProperties['storePassword']
+           }
+       }
+    }
+
+    defaultConfig {
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId = "com.khaled.bataqati"
+        // You can update the following values to match your application needs.
+        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+
+    buildTypes {
+        release {
+            signingConfig = hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
+            // ProGuard rules to prevent R8 from stripping audio_service classes
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}

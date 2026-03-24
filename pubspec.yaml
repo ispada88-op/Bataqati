@@ -1,0 +1,36 @@
+name: bataqati
+description: "Bataqati - بطاقاتي الائتمانية: Smart Credit Card Management App with AI-powered comparison engine"
+publish_to: 'com.khaled.bataqati'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^2.4.9
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  
+  # Hive for local storage
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  
+  # Hive code generation
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/icons/
+    - assets/audio/
